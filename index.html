@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiko si Kucing Kartun</title>
+  <style>
+    :root {
+      --bg: #161822;
+      --panel: #202333;
+      --panel-border: #31364f;
+      --text: #f6f7fb;
+      --muted: #a6aec9;
+      --accent: #ff8c42;
+      --accent-hover: #ff9f60;
+      --chip: #2a2e42;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, #242942 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 16px 28px;
+    }
+    .app {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      background: var(--accent);
+      color: #1d1410;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid #101118;
+      box-shadow: 2px 2px 0 #101118;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(18px, 2.8vw, 24px);
+      font-weight: 800;
+    }
+    .stage-card {
+      background: var(--panel);
+      border: 3px solid #101118;
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid #101118;
+      background: #67c9ff;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .controls-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 2px 4px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 54px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+      margin: 0 auto;
+    }
+    .arrow-btn {
+      background: var(--accent);
+      color: #1d1410;
+      border: 3px solid #101118;
+      border-radius: 12px;
+      box-shadow: 0 4px 0 #101118;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.12s ease;
+    }
+    .arrow-btn:hover { background: var(--accent-hover); }
+    .arrow-btn.pressed,
+    .arrow-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #101118;
+      background: #ffd166;
+    }
+    .arrow-up { grid-column: 2; grid-row: 1; }
+    .arrow-left { grid-column: 1; grid-row: 2; }
+    .arrow-down { grid-column: 2; grid-row: 2; }
+    .arrow-right { grid-column: 3; grid-row: 2; }
+
+    .btn-sound {
+      background: var(--chip);
+      color: var(--text);
+      border: 2px solid #101118;
+      box-shadow: 0 2px 0 #101118;
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sound.on {
+      background: #4cc9f0;
+      color: #101824;
+    }
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title-wrap">
+        <span class="badge">Kartun 2D</span>
+        <h1>Petualangan Kiko si Kucing Karet</h1>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button id="btnNight" class="btn-sound">Mode: Siang</button>
+        <button id="btnSound" class="btn-sound">Suara: Mati</button>
+      </div>
+    </div>
+
+    <div class="stage-card">
+      <div id="canvasWrap" class="canvas-wrap" tabindex="0">
+        <canvas id="stage"></canvas>
+      </div>
+
+      <div class="controls-bottom">
+        <div class="dpad" aria-label="Kontrol arah Kiko">
+          <button class="arrow-btn arrow-up" data-dir="up" aria-label="Lompat / Atas" title="Atas (↑)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l-8 9h5v7h6v-7h5z"/></svg>
+          </button>
+          <button class="arrow-btn arrow-left" data-dir="left" aria-label="Gerak Kiri" title="Kiri (←)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 12l9-8v5h7v6h-7v5z"/></svg>
+          </button>
+          <button class="arrow-btn arrow-down" data-dir="down" aria-label="Merunduk / Bawah" title="Bawah (↓)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20l8-9h-5V4H9v7H4z"/></svg>
+          </button>
+          <button class="arrow-btn arrow-right" data-dir="right" aria-label="Gerak Kanan" title="Kanan (→)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 12l-9-8v5H4v6h7v5z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hint">
+        Gunakan tombol panah (▲ ▼ ◀ ▶) atau keyboard <strong>↑ ↓ ← →</strong> untuk jalan, lari, lompat di jamur, dan merunduk
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const wrap = document.getElementById('canvasWrap');
+      const btnSound = document.getElementById('btnSound');
+      const btnNight = document.getElementById('btnNight');
+      const arrowBtns = Array.from(document.querySelectorAll('.arrow-btn'));
+
+      const W = 960;
+      const H = 540;
+      const GROUND_Y = 444;
+      const MUSHROOM_SPACING = 860;
+      const MUSHROOM_OFFSET = 270;
+
+      const PALETTES = {
+        day: {
+          night: false,
+          skyTop: '#67C9FF',
+          skyBot: '#FFF5CC',
+          sun: '#FFD166',
+          sunRay: 'rgba(255, 224, 130, 0.45)',
+          hillFar: '#8AD0AE',
+          hillMid: '#52B788',
+          grass: '#3B9E6E',
+          grassTop: '#68D391',
+          path: '#F2CC8F',
+          pathEdge: '#D8AD6C',
+          cloud: '#FFFFFF',
+          cloudShadow: '#D7ECFA',
+          ink: '#1E1815',
+          fur: '#FF8C42',
+          furShade: '#DF651D',
+          cream: '#FFF4DF',
+          nose: '#FF6B8B',
+          glove: '#FFFFFF',
+          mushCap: '#EF476F',
+          mushCapShade: '#C82B52',
+          mushSpot: '#FFF8EC',
+          mushStem: '#F8E9D2',
+          flyWing: '#32E0FF',
+          flySpot: '#FFD166'
+        },
+        night: {
+          night: true,
+          skyTop: '#131836',
+          skyBot: '#2E4078',
+          sun: '#FFF5BE',
+          sunRay: 'rgba(255, 245, 190, 0.16)',
+          hillFar: '#274263',
+          hillMid: '#23595B',
+          grass: '#1D4F43',
+          grassTop: '#2E7D63',
+          path: '#6E6A7C',
+          pathEdge: '#4F4C5D',
+          cloud: '#4A5D8F',
+          cloudShadow: '#35436B',
+          ink: '#10121C',
+          fur: '#FA8943',
+          furShade: '#C85E20',
+          cream: '#F5E7CE',
+          nose: '#FF6B91',
+          glove: '#EEF2FA',
+          mushCap: '#E63E6D',
+          mushCapShade: '#B0254D',
+          mushSpot: '#FFEFEA',
+          mushStem: '#DDD3CA',
+          flyWing: '#40F2FF',
+          flySpot: '#FFEE70'
+        }
+      };
+      let nightMode = false;
+      let PAL = PALETTES.day;
+
+      // --- Synthesized Cartoon SFX ---
+      class CartoonAudio {
+        constructor() { this.enabled = false; this.ctx = null; }
+        toggle() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          this.enabled = !this.enabled;
+          if (this.enabled) this.playBoop();
+          return this.enabled;
+        }
+        canPlay() { return this.enabled && this.ctx && this.ctx.state === 'running'; }
+        tone(f0, f1, dur, type = 'sine', peak = 0.12, delay = 0) {
+          if (!this.canPlay()) return;
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f0, now);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(25, f1), now + dur);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(peak, now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(now); osc.stop(now + dur + 0.02);
+          } catch (_) {}
+        }
+        playStep(high) { this.tone(high ? 340 : 270, high ? 220 : 175, 0.05, 'triangle', 0.05); }
+        playBoop() { this.tone(330, 740, 0.09, 'sine', 0.11); }
+        playJump() { this.tone(240, 610, 0.13, 'sine', 0.11); }
+        playBoing() {
+          if (!this.canPlay()) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator(), lfo = this.ctx.createOscillator();
+            const lfoGain = this.ctx.createGain(), g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(155, now);
+            osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+            osc.frequency.exponentialRampToValueAtTime(290, now + 0.42);
+            lfo.frequency.value = 26; lfoGain.gain.value = 42;
+            lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.15, now + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(now); lfo.start(now);
+            osc.stop(now + 0.46); lfo.stop(now + 0.46);
+          } catch (_) {}
+        }
+        playBonk() {
+          this.tone(170, 72, 0.14, 'triangle', 0.16);
+        }
+        playHappy() {
+          this.tone(523, 550, 0.09, 'sine', 0.07, 0);
+          this.tone(659, 680, 0.09, 'sine', 0.07, 0.08);
+          this.tone(784, 820, 0.14, 'sine', 0.08, 0.16);
+        }
+      }
+
+      const audio = new CartoonAudio();
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+      // --- Input State (Arrows + Buttons + WASD) ---
+      const input = { left: false, right: false, up: false, down: false };
+      let jumpPressedEdge = false;
+
+      // --- World & Character Physics State ---
+      let totalTime = 0;
+      let lastTs = 0;
+      let pointer = { x: W * 0.65, y: H * 0.45, active: false };
+
+      const kiko = {
+        worldX: 0,
+        y: GROUND_Y,
+        prevY: GROUND_Y,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        grounded: true,
+        coyote: 0,
+        holdRunTime: 0,
+        walkPhase: 0,
+        lastStepIdx: 0,
+        squashX: 1,
+        squashY: 1,
+        spin: 0,
+        spinVel: 0,
+        crouching: false,
+        fastDrop: false,
+        idleQuietTime: 0,
+        perchedHappy: false,
+        dizzyTime: 0
+      };
+
+      let cameraX = 0;
+      const mushroomBounceTimes = new Map(); // slot -> timestamp
+
+      const fly = {
+        worldX: 155,
+        y: GROUND_Y - 155,
+        vx: 0,
+        vy: 0,
+        perched: false,
+        cooldown: 0
+      };
+
+      const dust = [];
+      const pops = [];
+
+      function spawnDust(worldX, y, count = 4, vxBase = 0) {
+        for (let i = 0; i < count; i++) {
+          dust.push({
+            worldX: worldX + (Math.random() - 0.5) * 24,
+            y: y - Math.random() * 10,
+            vx: vxBase + (Math.random() - 0.5) * 80,
+            vy: -25 - Math.random() * 55,
+            r: 9 + Math.random() * 11,
+            life: 0,
+            maxLife: 0.42 + Math.random() * 0.22
+          });
+        }
+      }
+
+      function spawnComicText(text, worldX, y, color = '#FFD166', scale = 1) {
+        pops.push({
+          kind: 'text',
+          text,
+          worldX,
+          y,
+          vy: -38,
+          color,
+          scale,
+          rot: (Math.random() - 0.5) * 0.22,
+          life: 0,
+          maxLife: 0.82
+        });
+      }
+
+      function spawnIconPop(kind, worldX, y, count = 1) {
+        for (let i = 0; i < count; i++) {
+          pops.push({
+            kind,
+            worldX: worldX + (Math.random() - 0.5) * 26,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: (Math.random() - 0.5) * 40,
+            vy: -50 - Math.random() * 30,
+            life: 0,
+            maxLife: 0.9 + Math.random() * 0.25
+          });
+        }
+      }
+
+      function roundRect(x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + w - rr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+        ctx.lineTo(x + w, y + h - rr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        ctx.lineTo(x + rr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+        ctx.lineTo(x, y + rr);
+        ctx.quadraticCurveTo(x, y, x + rr, y);
+        ctx.closePath();
+      }
+
+      function drawCloud(x, y, s) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        const pathCloud = () => {
+          ctx.beginPath();
+          ctx.moveTo(-48, 14);
+          ctx.bezierCurveTo(-66, 14, -68, -12, -46, -15);
+          ctx.bezierCurveTo(-40, -36, -12, -40, -2, -24);
+          ctx.bezierCurveTo(10, -42, 40, -34, 42, -14);
+          ctx.bezierCurveTo(64, -12, 64, 14, 44, 14);
+          ctx.closePath();
+        };
+        pathCloud();
+        ctx.fillStyle = PAL.cloud;
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = PAL.cloudShadow;
+        ctx.fillRect(-75, 2, 150, 22);
+        ctx.restore();
+        pathCloud();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawSkyAndScenery(worldScroll) {
+        const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        grad.addColorStop(0, PAL.skyTop);
+        grad.addColorStop(1, PAL.skyBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, GROUND_Y + 10);
+
+        // Twinkling cartoon stars in Night Mode
+        if (PAL.night) {
+          ctx.save();
+          for (let i = 0; i < 24; i++) {
+            const sx = ((i * 173 + 50) % (W - 40)) + 20;
+            const sy = ((i * 89 + 25) % 205) + 18;
+            ctx.globalAlpha = 0.45 + 0.55 * Math.sin(totalTime * 3.2 + i * 1.7);
+            ctx.fillStyle = '#FFF7C2';
+            const r = (i % 3 === 0) ? 5.2 : 3.2;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - r);
+            ctx.lineTo(sx + r * 0.35, sy - r * 0.35);
+            ctx.lineTo(sx + r, sy);
+            ctx.lineTo(sx + r * 0.35, sy + r * 0.35);
+            ctx.lineTo(sx, sy + r);
+            ctx.lineTo(sx - r * 0.35, sy + r * 0.35);
+            ctx.lineTo(sx - r, sy);
+            ctx.lineTo(sx - r * 0.35, sy - r * 0.35);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Rotating Cartoon Sun or Glowing Crescent Moon
+        ctx.save();
+        ctx.translate(800, 96);
+        if (PAL.night) {
+          const glow = ctx.createRadialGradient(0, 0, 18, 0, 0, 86);
+          glow.addColorStop(0, 'rgba(255, 245, 190, 0.32)');
+          glow.addColorStop(1, 'rgba(255, 245, 190, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, 86, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.save();
+          ctx.rotate(totalTime * 0.25);
+          ctx.fillStyle = PAL.sunRay;
+          for (let i = 0; i < 10; i++) {
+            ctx.rotate((Math.PI * 2) / 10);
+            ctx.beginPath();
+            ctx.moveTo(-8, -48);
+            ctx.lineTo(0, -82);
+            ctx.lineTo(8, -48);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 40, 0, Math.PI * 2);
+        ctx.fillStyle = PAL.sun;
+        ctx.fill();
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = PAL.ink;
+        ctx.stroke();
+        if (PAL.night) {
+          ctx.beginPath();
+          ctx.arc(14, -8, 28, 0, Math.PI * 2);
+          ctx.fillStyle = PAL.skyTop;
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Clouds
+        const cloudSpan = 1200;
+        const cloudSeeds = [
+          { x: 110, y: 84, s: 0.92 },
+          { x: 430, y: 132, s: 0.72 },
+          { x: 740, y: 74, s: 0.85 },
+          { x: 1030, y: 120, s: 0.68 }
+        ];
+        for (const c of cloudSeeds) {
+          const cx = (((c.x - worldScroll * 0.14 - totalTime * 10) % cloudSpan) + cloudSpan) % cloudSpan - 120;
+          drawCloud(cx, c.y, c.s);
+        }
+
+        // Hills
+        const drawHillLayer = (parallax, baseH, amp, period, fill, strokeW) => {
+          const offset = worldScroll * parallax;
+          ctx.beginPath();
+          ctx.moveTo(-10, GROUND_Y);
+          for (let x = -10; x <= W + 20; x += 24) {
+            const wx = x + offset;
+            const y = baseH - Math.sin(wx / period) * amp - Math.cos(wx / (period * 0.55)) * (amp * 0.42);
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(W + 20, GROUND_Y);
+          ctx.closePath();
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.lineWidth = strokeW;
+          ctx.strokeStyle = PAL.ink;
+          ctx.stroke();
+        };
+
+        drawHillLayer(0.22, GROUND_Y - 76, 42, 175, PAL.hillFar, 2.5);
+        drawHillLayer(0.45, GROUND_Y - 38, 28, 120, PAL.hillMid, 3);
+
+        // Trees
+        const treeSpan = 1120;
+        const treeXs = [140, 520, 880];
+        for (let idx = 0; idx < treeXs.length; idx++) {
+          const tx = (((treeXs[idx] - worldScroll * 0.65) % treeSpan) + treeSpan) % treeSpan - 90;
+          const sway = Math.sin(totalTime * 2.2 + idx) * 2.5;
+          ctx.save();
+          ctx.translate(tx, GROUND_Y);
+          ctx.fillStyle = '#8D5B4C';
+          ctx.strokeStyle = PAL.ink;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-10, 0);
+          ctx.lineTo(-7, -56);
+          ctx.lineTo(8, -56);
+          ctx.lineTo(11, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.translate(sway, -72);
+          const canopyPath = () => {
+            ctx.beginPath();
+            ctx.moveTo(-28, 22);
+            ctx.bezierCurveTo(-48, 20, -48, -12, -24, -14);
+            ctx.bezierCurveTo(-20, -40, 20, -40, 24, -14);
+            ctx.bezierCurveTo(48, -12, 48, 20, 28, 22);
+            ctx.closePath();
+          };
+          canopyPath();
+          ctx.fillStyle = PAL.grassTop;
+          ctx.fill();
+          ctx.save();
+          ctx.clip();
+          ctx.fillStyle = PAL.hillMid;
+          ctx.beginPath();
+          ctx.ellipse(-6, 22, 54, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          canopyPath();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = PAL.ink;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Ground & Path
+        ctx.fillStyle = PAL.grass;
+        ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+        ctx.fillStyle = PAL.path;
+        ctx.fillRect(0, GROUND_Y + 26, W, 52);
+        ctx.fillStyle = PAL.pathEdge;
+        ctx.fillRect(0, GROUND_Y + 26, W, 7);
+        ctx.fillStyle = PAL.grassTop;
+        ctx.fillRect(0, GROUND_Y, W, 16);
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y);
+        ctx.lineTo(W, GROUND_Y);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = PAL.ink;
+        ctx.stroke();
+
+        // Grass tufts & flowers
+        const tuftSpan = 160;
+        const startTuft = Math.floor(worldScroll / tuftSpan) * tuftSpan;
+        for (let wx = startTuft - tuftSpan; wx < worldScroll + W + tuftSpan; wx += tuftSpan) {
+          const sx = wx - worldScroll;
+          ctx.save();
+          ctx.translate(sx, GROUND_Y);
+          ctx.beginPath();
+          ctx.moveTo(-8, 0); ctx.lineTo(-4, -13); ctx.lineTo(0, -2); ctx.lineTo(5, -16); ctx.lineTo(9, 0);
+          ctx.fillStyle = PAL.grassTop; ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = PAL.ink; ctx.lineJoin = 'round'; ctx.stroke();
+
+          const bob = Math.sin(totalTime * 4 + wx) * 2;
+          ctx.beginPath();
+          ctx.moveTo(52, 0); ctx.quadraticCurveTo(54 + bob, -11, 52 + bob, -20);
+          ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5; ctx.stroke();
+
+          ctx.translate(52 + bob, -22);
+          ctx.fillStyle = '#FFFFFF';
+          for (let p = 0; p < 5; p++) {
+            const a = (p / 5) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * 5.5, Math.sin(a) * 5.5, 4, 0, Math.PI * 2);
+            ctx.fill(); ctx.lineWidth = 1.8; ctx.stroke();
+          }
+          ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFD166'; ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = PAL.pathEdge;
+          ctx.beginPath();
+          ctx.ellipse(sx + 26, GROUND_Y + 46, 8, 3.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(sx + 108, GROUND_Y + 60, 6, 3, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawMushroom(x, y, squash) {
+        if (x < -110 || x > W + 110) return;
+        ctx.save();
+        ctx.translate(x, y);
+        const sx = 1 / Math.sqrt(Math.max(0.45, squash));
+        ctx.scale(sx, squash);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        ctx.beginPath(); ctx.ellipse(0, 2, 34, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-16, 0); ctx.quadraticCurveTo(-18, -28, -13, -44);
+        ctx.lineTo(13, -44); ctx.quadraticCurveTo(18, -28, 16, 0);
+        ctx.closePath();
+        ctx.fillStyle = PAL.mushStem; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = PAL.ink; ctx.lineJoin = 'round'; ctx.stroke();
+
+        const capPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(-46, -40);
+          ctx.bezierCurveTo(-50, -86, 50, -86, 46, -40);
+          ctx.quadraticCurveTo(0, -30, -46, -40);
+          ctx.closePath();
+        };
+        capPath();
+        ctx.fillStyle = PAL.mushCap; ctx.fill();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle = PAL.mushCapShade;
+        ctx.beginPath(); ctx.ellipse(26, -44, 34, 24, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = PAL.mushSpot;
+        for (const [spX, spY, spR] of [[-24, -56, 8], [0, -68, 10], [24, -54, 7.5], [-6, -47, 5.5]]) {
+          ctx.beginPath(); ctx.arc(spX, spY, spR, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 2.2; ctx.strokeStyle = PAL.ink; ctx.stroke();
+        }
+        ctx.restore();
+        capPath();
+        ctx.lineWidth = 3.8; ctx.strokeStyle = PAL.ink; ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawButterfly(x, y, angle, wingPhase) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        const flap = 0.35 + 0.65 * Math.abs(Math.sin(wingPhase));
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side * flap, 1);
+          ctx.beginPath();
+          ctx.moveTo(0, -2); ctx.bezierCurveTo(18, -28, 34, -14, 24, 2); ctx.quadraticCurveTo(10, 8, 0, 2);
+          ctx.closePath();
+          ctx.fillStyle = PAL.flyWing; ctx.fill();
+          ctx.lineWidth = 2.8; ctx.strokeStyle = PAL.ink; ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, 2); ctx.bezierCurveTo(22, 6, 20, 26, 4, 18); ctx.quadraticCurveTo(0, 12, 0, 2);
+          ctx.closePath();
+          ctx.fillStyle = PAL.flyWing; ctx.fill(); ctx.stroke();
+
+          ctx.beginPath(); ctx.arc(15, -7, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = PAL.flySpot; ctx.fill();
+          ctx.lineWidth = 1.8; ctx.stroke();
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.ellipse(0, 2, 3.8, 11, 0, 0, Math.PI * 2);
+        ctx.fillStyle = PAL.ink; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-1, -8); ctx.quadraticCurveTo(-8, -18, -12, -14);
+        ctx.moveTo(1, -8); ctx.quadraticCurveTo(8, -18, 12, -14);
+        ctx.lineWidth = 2.2; ctx.strokeStyle = PAL.ink; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawKiko(pose) {
+        const {
+          x, y, facing, squashX, squashY, lean, spin,
+          headTilt, earDroop, tailPhase, tailCurl,
+          legMode, walkPhase, armL, armR,
+          eyeMode, mouthMode, blush, lookDx, lookDy, blink
+        } = pose;
+
+        const airDist = Math.max(0, GROUND_Y - y);
+        const shadowScale = clamp(1 - airDist / 320, 0.3, 1.05);
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(x, GROUND_Y + 4, 34 * shadowScale * squashX, 9 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(facing, 1);
+        if (spin) {
+          ctx.translate(0, -52);
+          ctx.rotate(spin);
+          ctx.translate(0, 52);
+        }
+        ctx.rotate(lean);
+        ctx.scale(squashX, squashY);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        const drawArm = (cfg, side) => {
+          ctx.save();
+          ctx.translate(side * 17, -55);
+          const ang = cfg.angle;
+          const len = cfg.len || 28;
+          const ex = Math.sin(ang) * len + side * 6;
+          const ey = Math.cos(ang) * len;
+          const cx = ex * 0.5 + side * (cfg.bend || 9);
+          const cy = ey * 0.5 + 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(cx, cy, ex, ey);
+          ctx.lineWidth = 8.5; ctx.strokeStyle = PAL.ink; ctx.stroke();
+          ctx.lineWidth = 4.5; ctx.strokeStyle = PAL.fur; ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(ex, ey, 8.5, 0, Math.PI * 2);
+          ctx.fillStyle = PAL.glove; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = PAL.ink; ctx.stroke();
+          ctx.restore();
+        };
+
+        // Tail
+        ctx.save();
+        ctx.translate(-16, -24);
+        const tw1 = Math.sin(tailPhase) * (14 * tailCurl);
+        const tw2 = Math.cos(tailPhase * 1.1) * (18 * tailCurl);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(-24, -6 + tw1, -36, -34 + tw2, -26 - tailCurl * 8, -46 + tw1 * 0.5);
+        ctx.lineWidth = 13; ctx.strokeStyle = PAL.ink; ctx.stroke();
+        ctx.lineWidth = 7.5; ctx.strokeStyle = PAL.fur; ctx.stroke();
+        ctx.beginPath(); ctx.arc(-26 - tailCurl * 8, -46 + tw1 * 0.5, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = PAL.cream; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = PAL.ink; ctx.stroke();
+        ctx.restore();
+
+        drawArm(armL, -1);
+
+        const drawSingleLeg = (hipX, stride, lift, bendDir = 1) => {
+          const footX = hipX + stride;
+          const footY = -lift;
+          const kneeX = (hipX + footX) * 0.5 + bendDir * 6;
+          const kneeY = -14 - lift * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(hipX, -22);
+          ctx.quadraticCurveTo(kneeX, kneeY, footX, footY - 5);
+          ctx.lineWidth = 9.5; ctx.strokeStyle = PAL.ink; ctx.stroke();
+          ctx.lineWidth = 5; ctx.strokeStyle = PAL.fur; ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(footX + 4, footY - 4, 11.5, 7, -lift * 0.015, 0, Math.PI * 2);
+          ctx.fillStyle = PAL.glove; ctx.fill();
+          ctx.lineWidth = 3.2; ctx.strokeStyle = PAL.ink; ctx.stroke();
+        };
+
+        if (legMode === 'walk') {
+          const s1 = Math.sin(walkPhase) * 18;
+          const l1 = Math.max(0, Math.cos(walkPhase)) * 12;
+          const s2 = Math.sin(walkPhase + Math.PI) * 18;
+          const l2 = Math.max(0, Math.cos(walkPhase + Math.PI)) * 12;
+          drawSingleLeg(-7, s2, l2);
+          drawSingleLeg(9, s1, l1);
+        } else if (legMode === 'wheel') {
+          ctx.save();
+          ctx.translate(2, -13);
+          ctx.fillStyle = 'rgba(255, 140, 66, 0.36)';
+          ctx.beginPath(); ctx.ellipse(0, 0, 30, 17, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = PAL.ink;
+          ctx.setLineDash([12, 8]); ctx.lineDashOffset = -totalTime * 220; ctx.stroke();
+          ctx.setLineDash([]);
+          for (let i = 0; i < 4; i++) {
+            const a = totalTime * 26 + (i * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.ellipse(Math.cos(a) * 24, Math.sin(a * 2) * 8, 9, 5.5, a, 0, Math.PI * 2);
+            ctx.fillStyle = PAL.glove; ctx.fill();
+            ctx.lineWidth = 2.5; ctx.strokeStyle = PAL.ink; ctx.stroke();
+          }
+          ctx.restore();
+        } else if (legMode === 'jump') {
+          drawSingleLeg(-10, -10, 10, -1);
+          drawSingleLeg(10, 12, 6, 1);
+        } else if (legMode === 'sit') {
+          for (const side of [-1, 1]) {
+            ctx.beginPath();
+            ctx.ellipse(side * 18, -7, 13, 8, side * 0.25, 0, Math.PI * 2);
+            ctx.fillStyle = PAL.glove; ctx.fill();
+            ctx.lineWidth = 3.2; ctx.strokeStyle = PAL.ink; ctx.stroke();
+          }
+        } else {
+          drawSingleLeg(-8, 0, 0);
+          drawSingleLeg(9, 2, 0);
+        }
+
+        // Torso
+        const bodyPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(-21, -24);
+          ctx.bezierCurveTo(-25, -45, -18, -68, 0, -68);
+          ctx.bezierCurveTo(18, -68, 25, -45, 21, -24);
+          ctx.quadraticCurveTo(0, -14, -21, -24);
+          ctx.closePath();
+        };
+        bodyPath();
+        ctx.fillStyle = PAL.fur; ctx.fill();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle = PAL.furShade;
+        ctx.beginPath(); ctx.ellipse(-18, -42, 16, 28, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = PAL.cream;
+        ctx.beginPath(); ctx.ellipse(4, -39, 13, 19, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        bodyPath();
+        ctx.lineWidth = 3.8; ctx.strokeStyle = PAL.ink; ctx.stroke();
+
+        drawArm(armR, 1);
+
+        // Head
+        ctx.save();
+        ctx.translate(2, -88);
+        ctx.rotate(headTilt);
+
+        const drawEar = (side) => {
+          ctx.save();
+          ctx.translate(side * 22, -24);
+          ctx.rotate(side * (0.28 + earDroop));
+          ctx.beginPath();
+          ctx.moveTo(-12, 8); ctx.quadraticCurveTo(-2, -22, 4, -24); ctx.quadraticCurveTo(12, -16, 12, 8);
+          ctx.closePath();
+          ctx.fillStyle = PAL.fur; ctx.fill();
+          ctx.lineWidth = 3.6; ctx.strokeStyle = PAL.ink; ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-6, 4); ctx.quadraticCurveTo(0, -12, 3, -14); ctx.quadraticCurveTo(7, -8, 6, 4);
+          ctx.closePath();
+          ctx.fillStyle = '#FF9EB5'; ctx.fill();
+          ctx.restore();
+        };
+        drawEar(-1);
+        drawEar(1);
+
+        const headPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(-36, -4);
+          ctx.bezierCurveTo(-38, -32, -18, -40, 0, -40);
+          ctx.bezierCurveTo(18, -40, 38, -32, 36, -4);
+          ctx.lineTo(42, 0); ctx.lineTo(35, 6);
+          ctx.bezierCurveTo(36, 26, 16, 30, 0, 30);
+          ctx.bezierCurveTo(-16, 30, -36, 26, -35, 6);
+          ctx.lineTo(-42, 0);
+          ctx.closePath();
+        };
+        headPath();
+        ctx.fillStyle = PAL.fur; ctx.fill();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle = PAL.furShade;
+        ctx.beginPath(); ctx.ellipse(-28, 6, 20, 30, 0.2, 0, Math.PI * 2); ctx.fill();
+        for (const sx of [-9, 0, 9]) {
+          ctx.beginPath(); ctx.ellipse(sx, -35, 3, 9, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = PAL.cream;
+        ctx.beginPath(); ctx.ellipse(4, 15, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        headPath();
+        ctx.lineWidth = 3.8; ctx.strokeStyle = PAL.ink; ctx.stroke();
+
+        if (blush > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = blush * 0.65;
+          ctx.fillStyle = '#FF6B8B';
+          ctx.beginPath();
+          ctx.ellipse(-18, 12, 7, 4, 0, 0, Math.PI * 2);
+          ctx.ellipse(23, 12, 7, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        const drawEye = (ex, ey, side) => {
+          ctx.save();
+          ctx.translate(ex, ey);
+          if (eyeMode === 'happy') {
+            ctx.beginPath(); ctx.arc(0, 2, 7.5, Math.PI * 1.1, Math.PI * 1.9);
+            ctx.lineWidth = 3.5; ctx.strokeStyle = PAL.ink; ctx.stroke();
+            ctx.restore(); return;
+          }
+          if (blink && eyeMode === 'normal') {
+            ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0);
+            ctx.lineWidth = 3.4; ctx.strokeStyle = PAL.ink; ctx.stroke();
+            ctx.restore(); return;
+          }
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 9.5, 12.5, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF'; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = PAL.ink; ctx.stroke();
+
+          const px = clamp(lookDx * 3.6, -3.5, 3.5);
+          const py = clamp(lookDy * 3.8, -4.5, 4.5);
+          ctx.beginPath();
+          ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+          ctx.fillStyle = PAL.ink; ctx.fill();
+          ctx.beginPath();
+          ctx.arc(px - 1.7, py - 2.1, 1.9, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF'; ctx.fill();
+
+          if (eyeMode === 'determined') {
+            ctx.beginPath(); ctx.moveTo(-9, -13 - side * 3); ctx.lineTo(9, -13 + side * 4);
+            ctx.lineWidth = 3.2; ctx.strokeStyle = PAL.ink; ctx.stroke();
+          }
+          ctx.restore();
+        };
+        drawEye(-7, -5, -1);
+        drawEye(15, -5, 1);
+
+        // Nose
+        ctx.beginPath();
+        ctx.moveTo(2, 6); ctx.lineTo(10, 6); ctx.lineTo(6, 12); ctx.closePath();
+        ctx.fillStyle = PAL.nose; ctx.fill();
+        ctx.lineWidth = 2.4; ctx.strokeStyle = PAL.ink; ctx.stroke();
+
+        // Mouth
+        ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.8;
+        if (mouthMode === 'smile') {
+          ctx.beginPath();
+          ctx.moveTo(-1, 15); ctx.quadraticCurveTo(3, 20, 6, 15); ctx.quadraticCurveTo(9, 20, 14, 15);
+          ctx.stroke();
+        } else if (mouthMode === 'grin') {
+          ctx.beginPath();
+          ctx.moveTo(-6, 14); ctx.lineTo(18, 14); ctx.bezierCurveTo(18, 26, -6, 26, -6, 14);
+          ctx.closePath(); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.stroke();
+        } else if (mouthMode === 'openO') {
+          ctx.beginPath(); ctx.ellipse(6, 18, 7, 8.5, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#802333'; ctx.fill(); ctx.stroke();
+        } else {
+          roundRect(-5, 14, 21, 8, 4);
+          ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.stroke();
+        }
+
+        // Whiskers
+        ctx.lineWidth = 2.2; ctx.strokeStyle = PAL.ink;
+        for (const side of [-1, 1]) {
+          const wx0 = side === -1 ? -22 : 28;
+          ctx.beginPath();
+          ctx.moveTo(wx0, 10); ctx.lineTo(wx0 + side * 18, 6);
+          ctx.moveTo(wx0, 15); ctx.lineTo(wx0 + side * 19, 16);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function updateSimulation(dt) {
+        totalTime += dt;
+        kiko.prevY = kiko.y;
+
+        const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        if (moveDir !== 0) {
+          kiko.facing = moveDir;
+          kiko.holdRunTime += dt;
+          kiko.idleQuietTime = 0;
+        } else {
+          kiko.holdRunTime = 0;
+        }
+
+        kiko.crouching = kiko.grounded && input.down;
+        if (input.down && !kiko.grounded) {
+          kiko.fastDrop = true;
+        }
+        if (kiko.grounded) {
+          kiko.fastDrop = false;
+        }
+
+        // Horizontal speed
+        const isSprinting = !kiko.crouching && kiko.holdRunTime > 0.6 && moveDir !== 0;
+        const maxSpeed = kiko.crouching ? 120 : (isSprinting ? 430 : 255);
+        const targetVx = moveDir * maxSpeed;
+        const accel = kiko.grounded ? 1900 : 1200;
+        if (kiko.vx < targetVx) kiko.vx = Math.min(targetVx, kiko.vx + accel * dt);
+        else if (kiko.vx > targetVx) kiko.vx = Math.max(targetVx, kiko.vx - accel * dt);
+
+        // Skid dust when turning quickly or stopping from sprint
+        if (kiko.grounded && moveDir === 0 && Math.abs(kiko.vx) > 290 && Math.random() < 0.35) {
+          spawnDust(kiko.worldX, GROUND_Y, 1, kiko.vx * 0.25);
+        }
+
+        kiko.worldX += kiko.vx * dt;
+
+        // Coyote time & Jump
+        if (kiko.grounded) kiko.coyote = 0.1;
+        else kiko.coyote = Math.max(0, kiko.coyote - dt);
+
+        if (jumpPressedEdge) {
+          jumpPressedEdge = false;
+          if (kiko.coyote > 0) {
+            kiko.vy = -595;
+            kiko.grounded = false;
+            kiko.coyote = 0;
+            kiko.squashX = 0.76;
+            kiko.squashY = 1.28;
+            kiko.idleQuietTime = 0;
+            audio.playJump();
+            spawnDust(kiko.worldX, GROUND_Y, 4, -kiko.vx * 0.2);
+            spawnComicText('HOP!', kiko.worldX, kiko.y - 125, '#4CC9F0', 0.85);
+          }
+        }
+
+        // Variable jump height when arrow up released early
+        if (!input.up && kiko.vy < -240 && !kiko.spinVel) {
+          kiko.vy += 1250 * dt;
+        }
+
+        // Gravity
+        const grav = kiko.fastDrop ? 3100 : 1520;
+        kiko.vy += grav * dt;
+        kiko.y += kiko.vy * dt;
+
+        if (kiko.spinVel !== 0) {
+          kiko.spin += kiko.spinVel * dt;
+        }
+
+        // Mushroom bounce check
+        const baseSlot = Math.floor(kiko.worldX / MUSHROOM_SPACING);
+        for (let s = baseSlot - 1; s <= baseSlot + 1; s++) {
+          const mx = s * MUSHROOM_SPACING + MUSHROOM_OFFSET;
+          if (kiko.vy > 0 && kiko.prevY <= GROUND_Y - 48 && kiko.y >= GROUND_Y - 68 && Math.abs(kiko.worldX - mx) < 48) {
+            kiko.y = GROUND_Y - 68;
+            kiko.vy = -790;
+            kiko.grounded = false;
+            kiko.fastDrop = false;
+            kiko.spinVel = kiko.facing * 9.5;
+            kiko.squashX = 0.74;
+            kiko.squashY = 1.32;
+            mushroomBounceTimes.set(s, totalTime);
+            audio.playBoing();
+            spawnDust(mx, GROUND_Y - 52, 5, 0);
+            spawnComicText('BOING!!', mx, GROUND_Y - 125, '#FF595E', 1.1);
+          }
+        }
+
+        // Ground collision
+        if (kiko.y >= GROUND_Y) {
+          if (!kiko.grounded) {
+            const impact = Math.abs(kiko.vy);
+            if (kiko.fastDrop || impact > 620) {
+              kiko.squashX = 1.48;
+              kiko.squashY = 0.54;
+              audio.playBonk();
+              spawnDust(kiko.worldX - 18, GROUND_Y, 4, -90);
+              spawnDust(kiko.worldX + 18, GROUND_Y, 4, 90);
+              spawnComicText('SPLAT!', kiko.worldX, GROUND_Y - 105, '#FFD166', 0.95);
+            } else {
+              kiko.squashX = 1.24;
+              kiko.squashY = 0.78;
+              spawnDust(kiko.worldX, GROUND_Y, 3, -kiko.vx * 0.15);
+            }
+          }
+          kiko.y = GROUND_Y;
+          kiko.vy = 0;
+          kiko.grounded = true;
+          kiko.spin = 0;
+          kiko.spinVel = 0;
+        } else {
+          kiko.grounded = false;
+        }
+
+        // Walk phase & footsteps
+        if (kiko.grounded && Math.abs(kiko.vx) > 20) {
+          kiko.walkPhase += Math.abs(kiko.vx) * 0.048 * dt;
+          const stepIdx = Math.floor(kiko.walkPhase / Math.PI);
+          if (stepIdx !== kiko.lastStepIdx) {
+            kiko.lastStepIdx = stepIdx;
+            audio.playStep(stepIdx % 2 === 0);
+          }
+        } else if (kiko.grounded && moveDir === 0) {
+          kiko.idleQuietTime += dt;
+        }
+
+        // Squash & stretch spring recovery
+        const targetSx = kiko.crouching ? 1.32 : (kiko.fastDrop ? 0.80 : 1);
+        const targetSy = kiko.crouching ? 0.68 : (kiko.fastDrop ? 1.24 : 1);
+        kiko.squashX = lerp(kiko.squashX, targetSx, Math.min(1, dt * 13));
+        kiko.squashY = lerp(kiko.squashY, targetSy, Math.min(1, dt * 13));
+
+        // Camera smooth follow
+        cameraX += (kiko.worldX - cameraX) * Math.min(1, dt * 7.5);
+
+        // Butterfly playful behavior
+        fly.cooldown = Math.max(0, fly.cooldown - dt);
+        const kikoHeadX = kiko.worldX;
+        const kikoHeadY = kiko.y - (kiko.crouching ? 92 : 128);
+
+        if (kiko.idleQuietTime > 1.8 && Math.abs(kiko.vx) < 15 && kiko.grounded && fly.cooldown <= 0) {
+          fly.perched = true;
+        } else if (Math.abs(kiko.vx) > 40 || !kiko.grounded) {
+          if (fly.perched) {
+            fly.perched = false;
+            fly.vx = kiko.facing * 130;
+            fly.vy = -120;
+          }
+        }
+
+        if (fly.perched) {
+          fly.worldX = lerp(fly.worldX, kikoHeadX + kiko.facing * 4, Math.min(1, dt * 8));
+          fly.y = lerp(fly.y, kikoHeadY, Math.min(1, dt * 8));
+          if (!kiko.perchedHappy) {
+            kiko.perchedHappy = true;
+            audio.playHappy();
+            spawnIconPop('heart', kikoHeadX, kikoHeadY - 24, 2);
+          }
+        } else {
+          kiko.perchedHappy = false;
+          const hoverX = kiko.worldX + kiko.facing * 165 + Math.sin(totalTime * 1.4) * 55;
+          const hoverY = GROUND_Y - 155 + Math.sin(totalTime * 3.1) * 26;
+          fly.vx += (hoverX - fly.worldX) * 4.5 * dt;
+          fly.vy += (hoverY - fly.y) * 5.0 * dt;
+          fly.vx *= Math.pow(0.25, dt);
+          fly.vy *= Math.pow(0.25, dt);
+          fly.worldX += fly.vx * dt;
+          fly.y += fly.vy * dt;
+
+          // Boop if Kiko jumps near the butterfly
+          const dist = Math.hypot(fly.worldX - kikoHeadX, fly.y - (kiko.y - 90));
+          if (dist < 46 && fly.cooldown <= 0) {
+            fly.cooldown = 1.2;
+            fly.vx = kiko.facing * 260;
+            fly.vy = -180;
+            audio.playBoop();
+            spawnComicText('BOOP!', fly.worldX, fly.y - 24, '#4CC9F0', 0.85);
+            spawnIconPop('heart', fly.worldX, fly.y - 10, 1);
+          }
+        }
+      }
+
+      function updateAndDrawEffects(dt, worldScroll) {
+        for (let i = dust.length - 1; i >= 0; i--) {
+          const d = dust[i];
+          d.life += dt;
+          if (d.life >= d.maxLife) { dust.splice(i, 1); continue; }
+          d.worldX += d.vx * dt;
+          d.y += d.vy * dt;
+          d.vy += 65 * dt;
+          const p = d.life / d.maxLife;
+          ctx.save();
+          ctx.globalAlpha = 1 - p * p;
+          ctx.beginPath();
+          ctx.arc(d.worldX - worldScroll, d.y, d.r * (0.7 + p * 0.8), 0, Math.PI * 2);
+          ctx.fillStyle = '#FFF8EA'; ctx.fill();
+          ctx.lineWidth = 2.4; ctx.strokeStyle = PAL.ink; ctx.stroke();
+          ctx.restore();
+        }
+
+        for (let i = pops.length - 1; i >= 0; i--) {
+          const p = pops[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) { pops.splice(i, 1); continue; }
+          const u = p.life / p.maxLife;
+          p.worldX += (p.vx || 0) * dt;
+          p.y += (p.vy || 0) * dt;
+          ctx.save();
+          ctx.translate(p.worldX - worldScroll, p.y);
+          ctx.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1;
+          if (p.kind === 'text') {
+            const sc = (u < 0.15 ? lerp(0.3, 1.2, u / 0.15) : lerp(1.2, 1.0, Math.min(1, (u - 0.15) / 0.15))) * p.scale;
+            ctx.rotate(p.rot);
+            ctx.scale(sc, sc);
+            ctx.font = '900 30px "Trebuchet MS", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+            ctx.lineWidth = 6.5; ctx.strokeStyle = PAL.ink; ctx.strokeText(p.text, 0, 0);
+            ctx.fillStyle = p.color; ctx.fillText(p.text, 0, 0);
+          } else {
+            ctx.font = '900 24px sans-serif'; ctx.textAlign = 'center';
+            ctx.lineWidth = 4; ctx.strokeStyle = PAL.ink; ctx.strokeText('♥', 0, 0);
+            ctx.fillStyle = '#FF4D6D'; ctx.fillText('♥', 0, 0);
+          }
+          ctx.restore();
+        }
+      }
+
+      function syncCanvasSize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cw = wrap.clientWidth || W;
+        const ch = wrap.clientHeight || H;
+        const tw = Math.round(cw * dpr), th = Math.round(ch * dpr);
+        if (canvas.width !== tw || canvas.height !== th) {
+          canvas.width = tw; canvas.height = th;
+        }
+      }
+
+      function render(dt) {
+        syncCanvasSize();
+        updateSimulation(dt);
+
+        const screenAnchor = W * 0.44;
+        const worldScroll = cameraX - screenAnchor;
+        const kikoScreenX = kiko.worldX - worldScroll;
+        const speedAbs = Math.abs(kiko.vx);
+        const isSprinting = speedAbs > 300;
+        const isWalking = kiko.grounded && speedAbs > 20;
+
+        // Build Kiko Pose from physics state
+        const bounce = isWalking ? Math.abs(Math.sin(kiko.walkPhase)) : 0;
+        const pose = {
+          x: kikoScreenX,
+          y: kiko.y - bounce * (isSprinting ? 10 : 7),
+          facing: kiko.facing,
+          squashX: kiko.squashX,
+          squashY: kiko.squashY,
+          lean: kiko.grounded ? clamp((kiko.vx * kiko.facing) / 1400, -0.15, 0.30) : clamp(kiko.vy / 2500, -0.18, 0.18),
+          spin: kiko.spin,
+          headTilt: isWalking ? Math.sin(kiko.walkPhase * 0.5) * 0.06 : (kiko.crouching ? -0.06 : 0),
+          earDroop: kiko.grounded ? (isSprinting ? 0.32 : -bounce * 0.08) : clamp(-kiko.vy / 1600, -0.35, 0.35),
+          tailPhase: totalTime * (isSprinting ? 11 : 5),
+          tailCurl: isSprinting ? 0.35 : 1,
+          legMode: !kiko.grounded ? 'jump' : (isSprinting ? 'wheel' : (isWalking ? 'walk' : (kiko.crouching ? 'sit' : 'stand'))),
+          walkPhase: kiko.walkPhase,
+          armL: !kiko.grounded ? { angle: -2.2, bend: 8, len: 28 } : (isWalking ? { angle: -0.25 + Math.sin(kiko.walkPhase) * 0.55, bend: 9, len: 28 } : { angle: -0.3, bend: 8, len: 28 }),
+          armR: !kiko.grounded ? { angle: 2.2, bend: 8, len: 28 } : (isWalking ? { angle: 0.25 - Math.sin(kiko.walkPhase) * 0.55, bend: 9, len: 28 } : { angle: 0.3, bend: 8, len: 28 }),
+          eyeMode: fly.perched ? 'happy' : (isSprinting ? 'determined' : 'normal'),
+          mouthMode: fly.perched ? 'grin' : (!kiko.grounded && kiko.vy < -450 ? 'openO' : (isSprinting ? 'grin' : 'smile')),
+          blush: fly.perched ? 1 : 0,
+          lookDx: 0.45,
+          lookDy: kiko.crouching ? -0.45 : (!kiko.grounded ? clamp(kiko.vy / 600, -0.8, 0.8) : 0),
+          blink: (totalTime % 3.1) > 2.97
+        };
+
+        if (pointer.active && !fly.perched) {
+          pose.lookDx = clamp(((pointer.x - kikoScreenX) * kiko.facing) / 220, -1, 1);
+          pose.lookDy = clamp((pointer.y - (pose.y - 88)) / 180, -1, 1);
+        }
+
+        ctx.save();
+        ctx.scale(canvas.width / W, canvas.height / H);
+        drawSkyAndScenery(worldScroll);
+
+        // Speed lines during sprint
+        if (isSprinting) {
+          ctx.save();
+          ctx.globalAlpha = 0.5;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 10; i++) {
+            const ly = 60 + ((i * 41) % (GROUND_Y - 75));
+            const lx = ((totalTime * 1600 * -kiko.facing + i * 240) % (W + 250) + (W + 250)) % (W + 250) - 150;
+            ctx.lineWidth = 2 + (i % 3);
+            ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 110, ly); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Mushrooms across visible world slots
+        const minSlot = Math.floor((worldScroll - 120) / MUSHROOM_SPACING);
+        const maxSlot = Math.ceil((worldScroll + W + 120) / MUSHROOM_SPACING);
+        for (let s = minSlot; s <= maxSlot; s++) {
+          const mx = s * MUSHROOM_SPACING + MUSHROOM_OFFSET - worldScroll;
+          let squash = 1;
+          const hitAt = mushroomBounceTimes.get(s);
+          if (hitAt !== undefined) {
+            const el = totalTime - hitAt;
+            if (el >= 0 && el < 1.2) {
+              squash = 1 - 0.45 * Math.exp(-6.5 * el) * Math.cos(21 * el);
+            }
+          }
+          drawMushroom(mx, GROUND_Y, squash);
+        }
+
+        drawKiko(pose);
+        drawButterfly(
+          fly.worldX - worldScroll,
+          fly.y,
+          clamp(fly.vx * 0.002, -0.4, 0.4),
+          totalTime * (fly.perched ? 6 : 26)
+        );
+        if (PAL.night) {
+          ctx.save();
+          for (let i = 0; i < 10; i++) {
+            const fx = (((i * 197 + 80 - worldScroll * 0.8 + Math.sin(totalTime * 1.4 + i) * 28) % (W + 80)) + (W + 80)) % (W + 80) - 40;
+            const fy = GROUND_Y - 35 - ((i * 53) % 135) + Math.cos(totalTime * 2.1 + i * 2) * 14;
+            const pulse = 0.45 + 0.55 * Math.sin(totalTime * 4.5 + i * 1.9);
+            ctx.globalAlpha = pulse;
+            ctx.fillStyle = 'rgba(255, 245, 140, 0.35)';
+            ctx.beginPath(); ctx.arc(fx, fy, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FFF79A';
+            ctx.beginPath(); ctx.arc(fx, fy, 3, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+        updateAndDrawEffects(dt, worldScroll);
+        ctx.restore();
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        render(dt);
+        requestAnimationFrame(loop);
+      }
+
+      // --- Arrow Buttons (Mouse + Touch Hold) & Keyboard ---
+      function setDir(dir, active, btnEl) {
+        if (dir === 'up' && active && !input.up) jumpPressedEdge = true;
+        input[dir] = active;
+        if (btnEl) btnEl.classList.toggle('pressed', active);
+      }
+
+      arrowBtns.forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const down = (e) => {
+          e.preventDefault();
+          btn.setPointerCapture?.(e.pointerId);
+          setDir(dir, true, btn);
+          wrap.focus({ preventScroll: true });
+        };
+        const up = (e) => {
+          e.preventDefault();
+          setDir(dir, false, btn);
+        };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('lostpointercapture', () => setDir(dir, false, btn));
+      });
+
+      const keyMap = {
+        ArrowUp: 'up', KeyW: 'up', Space: 'up',
+        ArrowDown: 'down', KeyS: 'down',
+        ArrowLeft: 'left', KeyA: 'left',
+        ArrowRight: 'right', KeyD: 'right'
+      };
+      const btnByDir = Object.fromEntries(arrowBtns.map((b) => [b.dataset.dir, b]));
+
+      window.addEventListener('keydown', (e) => {
+        const dir = keyMap[e.code];
+        if (!dir) return;
+        e.preventDefault();
+        setDir(dir, true, btnByDir[dir]);
+      });
+      window.addEventListener('keyup', (e) => {
+        const dir = keyMap[e.code];
+        if (!dir) return;
+        e.preventDefault();
+        setDir(dir, false, btnByDir[dir]);
+      });
+      window.addEventListener('blur', () => {
+        for (const d of ['up', 'down', 'left', 'right']) setDir(d, false, btnByDir[d]);
+      });
+
+      wrap.addEventListener('pointermove', (e) => {
+        const r = wrap.getBoundingClientRect();
+        pointer.x = ((e.clientX - r.left) / r.width) * W;
+        pointer.y = ((e.clientY - r.top) / r.height) * H;
+        pointer.active = true;
+      });
+      wrap.addEventListener('pointerleave', () => { pointer.active = false; });
+
+      btnSound.addEventListener('click', () => {
+        const on = audio.toggle();
+        btnSound.textContent = on ? 'Suara: Nyala' : 'Suara: Mati';
+        btnSound.classList.toggle('on', on);
+      });
+
+      btnNight.addEventListener('click', () => {
+        nightMode = !nightMode;
+        PAL = nightMode ? PALETTES.night : PALETTES.day;
+        btnNight.textContent = nightMode ? 'Mode: Malam' : 'Mode: Siang';
+        btnNight.classList.toggle('on', nightMode);
+        wrap.style.background = PAL.skyTop;
+      });
+
+      window.addEventListener('resize', syncCanvasSize);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
